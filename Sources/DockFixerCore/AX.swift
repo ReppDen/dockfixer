@@ -107,6 +107,16 @@ enum AX {
         }
     }
 
+    /// The window server's number for a window, the one `CGWindowList`
+    /// reports, which ties a window read through Accessibility to one read
+    /// from the window server. There is no public call for it; this private
+    /// one has been what Rectangle, AltTab and yabai use for years.
+    static func windowID(_ window: AXUIElement) -> CGWindowID? {
+        var id: CGWindowID = 0
+        guard _AXUIElementGetWindow(window, &id) == .success, id != 0 else { return nil }
+        return id
+    }
+
     static func isSettable(_ element: AXUIElement, _ attribute: String) -> Bool {
         var settable: DarwinBoolean = false
         guard AXUIElementIsAttributeSettable(element, attribute as CFString, &settable) == .success else {
@@ -156,3 +166,6 @@ enum AX {
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
     }
 }
+
+@_silgen_name("_AXUIElementGetWindow")
+private func _AXUIElementGetWindow(_ element: AXUIElement, _ id: UnsafeMutablePointer<CGWindowID>) -> AXError

@@ -292,6 +292,74 @@ public final class WindowScanner: Sendable {
         }
     }
 
+    /// Puts windows back where `LayoutMemory` last saw them in this layout.
+    ///
+    /// Before the pass, not instead of it: the frames were right for the Dock
+    /// as it was then, and the pass that follows deals with the Dock as it is
+    /// now. Windows not remembered are left to the pass. The moves are not
+    /// counted in the usage statistics — they are not what the switches
+    /// promise — so the outcomes carry no kind.
+    ///
+    /// Runs on the same queue as a pass, so the two never write to one
+    /// window at the same time.
+    @MainActor
+    public func restore(_ saved: [CGWindowID: CGRect],
+                        completion: @escaping (ScanSummary) -> Void) {
+        let apps = Self.regularApps()
+        queue.async { [weak self] in
+            guard let self else { return }
+            var perApp = [ScanSummary](repeating: ScanSummary(), count: apps.count)
+            if AX.isTrusted {
+                perApp.withUnsafeMutableBufferPointer { buffer in
+                    DispatchQueue.concurrentPerform(iterations: apps.count) { index in
+                        buffer[index] = self.restore(saved, in: apps[index])
+                    }
+                }
+            }
+            var summary = ScanSummary()
+            for own in perApp { summary.merge(own) }
+            DispatchQueue.main.async { completion(summary) }
+        }
+    }
+
+    private func restore(_ saved: [CGWindowID: CGRect], in app: AppRef) -> ScanSummary {
+        var summary = ScanSummary()
+        guard let windows = AX.windows(of: AX.application(pid: app.pid)) else { return summary }
+        summary.appsScanned = 1
+        for window in windows {
+            guard let id = AX.windowID(window), saved[id] != nil else { continue }
+            summary.windowsSeen += 1
+            guard AX.bool(window, kAXMinimizedAttribute as String) != true,
+                  AX.bool(window, AX.fullScreenAttribute) != true,
+                  let frame = AX.frame(window),
+                  let target = LayoutMemory.targets(saved: saved, current: [(id, frame)])[id],
+                  AX.isSettable(window, kAXPositionAttribute as String)
+            else { continue }
+            summary.candidates += 1
+            let title = AX.string(window, kAXTitleAttribute as String) ?? ""
+            switch apply(target, to: window) {
+            case .success:
+                summary.moved += 1
+                summary.outcomes.append(WindowOutcome(
+                    app: app.name, title: title, level: .moved,
+                    detail: "\(frame.logDescription) -> \(target.logDescription) put back"))
+            case .mismatch(let actual, let attempts, let error):
+                summary.failed += 1
+                summary.outcomes.append(WindowOutcome(
+                    app: app.name, title: title, level: .fail,
+                    detail: "put back: want \(target.logDescription) got \(actual.logDescription) after \(attempts) tries"
+                        + (error.map { " — \($0)" } ?? " — every write was accepted")))
+            case .unreadable(let error):
+                summary.failed += 1
+                summary.outcomes.append(WindowOutcome(
+                    app: app.name, title: title, level: .fail,
+                    detail: "put back: wrote \(target.logDescription) but could not read the window back — "
+                        + (error ?? AX.readFailure(window, kAXPositionAttribute as String))))
+            }
+        }
+        return summary
+    }
+
     @MainActor
     private static func regularApps() -> [AppRef] {
         let ownPID = ProcessInfo.processInfo.processIdentifier

@@ -316,9 +316,18 @@ struct ContentView: View {
     }
 
     private var externalDisplay: some View {
-        Self.option(isOn: $state.fillAcrossDisplays,
-                    title: "When the Dock moves to another display, fill the empty space with windows",
-                    enabled: state.moveFromUnderDock)
+        VStack(alignment: .leading, spacing: 10) {
+            Self.option(isOn: $state.fillAcrossDisplays,
+                        title: "When the Dock moves to another display, fill the empty space with windows",
+                        enabled: state.moveFromUnderDock)
+            // Only windows open the last time the same displays were in use
+            // come back, which is every window someone who plugs the same
+            // monitor in every day has in mind. Needs the first switch:
+            // without it nothing watches the displays.
+            Self.option(isOn: $state.restoreWindowsOnDisplayChange,
+                        title: "Put windows back where they were when you connect or disconnect a display",
+                        enabled: state.moveFromUnderDock)
+        }
     }
 
     // MARK: - Settings

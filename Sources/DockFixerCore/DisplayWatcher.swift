@@ -68,6 +68,12 @@ public final class DisplayWatcher {
 
     public private(set) var isRunning = false
 
+    /// Called on the first notification of a burst, with the layout windows
+    /// were arranged for until then. It is the last moment their frames are
+    /// still the ones that belong to it: by the time the layout settles,
+    /// macOS has moved them.
+    public var onBurstStart: (([ScreenInfo]) -> Void)?
+
     public init(log: Log, handler: @escaping Handler) {
         self.log = log
         self.handler = handler
@@ -184,6 +190,7 @@ public final class DisplayWatcher {
         log.debug("screen parameters changed — restarting the wait for the layout to settle")
         if burstStarted == nil {
             burstStarted = Date()
+            onBurstStart?(lastScreens)
         }
         pending?.cancel()
         pending = Task { [weak self] in

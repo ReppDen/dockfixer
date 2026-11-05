@@ -61,6 +61,18 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Whether windows go back where they were the last time the same
+    /// displays were connected. Read when a display change is handed over;
+    /// the windows are remembered either way, so turning it on works at the
+    /// next change rather than the one after.
+    @Published var restoreWindowsOnDisplayChange: Bool {
+        didSet {
+            guard oldValue != restoreWindowsOnDisplayChange else { return }
+            UserDefaults.standard.set(restoreWindowsOnDisplayChange, forKey: Self.restoreWindowsOnDisplayChangeKey)
+            log.info("put windows back when displays change: \(restoreWindowsOnDisplayChange ? "enabled" : "disabled")")
+        }
+    }
+
     /// Whether the menu-bar icon is left out. Off by default: with the window
     /// closed it is the only visible part of the app. Opening the app again
     /// brings the window back, which is the way in once it is hidden.
@@ -237,6 +249,7 @@ final class AppState: ObservableObject {
     private static let stickToDockKey = "stickWindowsToDock"
     private static let ignoreSmallDockChangesKey = "ignoreSmallDockChanges"
     private static let fillAcrossDisplaysKey = "fillAcrossDisplays"
+    private static let restoreWindowsOnDisplayChangeKey = "restoreWindowsOnDisplayChange"
     private static let hideMenuBarIconKey = "hideMenuBarIcon"
     private static let sendUsageStatisticsKey = "sendUsageStatistics"
     private static let appearanceKey = "appearance"
@@ -276,6 +289,13 @@ final class AppState: ObservableObject {
     /// windows the user has moved since.
     private var pendingReclaim: [ScreenInfo]?
 
+    /// Where windows stood in each set of displays, read as a change begins.
+    private var layoutMemory = LayoutMemory()
+    /// The frames to put back before the next pass: those remembered for the
+    /// layout a display change has just arrived at. Consumed by the pass,
+    /// and given back with the layout when it has to try again.
+    private var pendingRestore: [CGWindowID: CGRect]?
+
     /// Set by the button, cleared by the pass that answers it.
     private var answerNextPass = false
 
@@ -297,6 +317,7 @@ final class AppState: ObservableObject {
             Self.stickToDockKey: true,
             Self.ignoreSmallDockChangesKey: false,
             Self.fillAcrossDisplaysKey: true,
+            Self.restoreWindowsOnDisplayChangeKey: true,
             Self.hideMenuBarIconKey: false,
             Self.sendUsageStatisticsKey: true,
         ])
@@ -304,6 +325,7 @@ final class AppState: ObservableObject {
         stickToDock = UserDefaults.standard.bool(forKey: Self.stickToDockKey)
         ignoreSmallDockChanges = UserDefaults.standard.bool(forKey: Self.ignoreSmallDockChangesKey)
         fillAcrossDisplays = UserDefaults.standard.bool(forKey: Self.fillAcrossDisplaysKey)
+        restoreWindowsOnDisplayChange = UserDefaults.standard.bool(forKey: Self.restoreWindowsOnDisplayChangeKey)
         hideMenuBarIcon = UserDefaults.standard.bool(forKey: Self.hideMenuBarIconKey)
         sendUsageStatistics = UserDefaults.standard.bool(forKey: Self.sendUsageStatisticsKey)
         let appearance = UserDefaults.standard.string(forKey: Self.appearanceKey)
@@ -325,9 +347,23 @@ final class AppState: ObservableObject {
             if pendingReclaim == nil {
                 pendingReclaim = previousScreens
             }
+            if reason == "display change", restoreWindowsOnDisplayChange {
+                pendingRestore = layoutMemory.frames(for: ScreenMap.current())
+            }
             run(trigger: reason)
         }
         watcher?.ignoreSmallDockChanges = ignoreSmallDockChanges
+        watcher?.onBurstStart = { [weak self] layout in
+            guard let self else { return }
+            let frames = LayoutMemory.windowFrames()
+            layoutMemory.remember(frames, for: layout)
+            // After an unplug, windows still on the display that has gone
+            // mean they were read before macOS moved them — the whole
+            // feature rests on that, and this is where it shows.
+            let away = LayoutMemory.onNoDisplay(frames, displays: LayoutMemory.activeDisplayBounds())
+            log.info("remembered \(frames.count) windows for \(ScreenMap.summary(layout))"
+                + (away > 0 ? ", \(away) still on displays that are gone" : ""))
+        }
 
         windowWatcher = WindowWatcher(log: log) { [weak self] window, pid, appName, event in
             // A window is announced the moment it exists, which is before its
@@ -354,6 +390,7 @@ final class AppState: ObservableObject {
         log.info("move windows under the Dock: \(onOff(moveFromUnderDock)), stick to the Dock: \(onOff(stickToDock))"
             + " (skipping \(Int(dockNoise))pt or less: \(onOff(ignoreSmallDockChanges)))"
             + ", fill the space on another display: \(onOff(fillAcrossDisplays))"
+            + ", put windows back when displays change: \(onOff(restoreWindowsOnDisplayChange))"
             + ", usage statistics: \(onOff(sendUsageStatistics))")
         switch usageHistory.origin {
         case .loaded(let days): log.info("usage history: \(days) day\(days == 1 ? "" : "s")")
@@ -675,10 +712,31 @@ final class AppState: ObservableObject {
         // either way: a snapshot kept across a pass would only go stale.
         let previousScreens = pendingReclaim
         pendingReclaim = nil
+        let restoring = pendingRestore
+        pendingRestore = nil
         log.debug("\(trigger): pass starting"
             + (attempt > 0 ? ", attempt \(attempt + 1)" : "")
             + (previousScreens == nil ? ", no layout to compare against" : ", comparing against the layout before the change"))
 
+        // Windows remembered for this layout are put back first, and the
+        // ordinary pass runs on top of them.
+        if let restoring {
+            scanner.restore(restoring) { [weak self] summary in
+                guard let self else { return }
+                record(summary)
+                log.info("put back \(summary.moved) of \(restoring.count) windows remembered for this layout"
+                    + (summary.failed > 0 ? ", \(summary.failed) could not be moved" : ""))
+                pass(trigger: trigger, attempt: attempt, previousScreens: previousScreens,
+                     restoring: restoring, started: started)
+            }
+            return
+        }
+        pass(trigger: trigger, attempt: attempt, previousScreens: previousScreens,
+             restoring: restoring, started: started)
+    }
+
+    private func pass(trigger: String, attempt: Int, previousScreens: [ScreenInfo]?,
+                      restoring: [CGWindowID: CGRect]?, started: Date) {
         scanner.run(previousScreens: previousScreens, slack: slack, follow: follow,
                     debugDetail: log.isDebug) { [weak self] summary in
             guard let self else { return }
@@ -704,6 +762,7 @@ final class AppState: ObservableObject {
             }
             retryIfNothingWasReadable(summary,
                                       previousScreens: previousScreens,
+                                      restoring: restoring,
                                       trigger: trigger,
                                       attempt: attempt)
         }
@@ -722,6 +781,7 @@ final class AppState: ObservableObject {
     /// seconds to settle.
     private func retryIfNothingWasReadable(_ summary: ScanSummary,
                                            previousScreens: [ScreenInfo]?,
+                                           restoring: [CGWindowID: CGRect]?,
                                            trigger: String,
                                            attempt: Int) {
         let unreadable = summary.skips[.unreadable] ?? 0
@@ -735,6 +795,11 @@ final class AppState: ObservableObject {
         // handler follows, and this one predates anything that has arrived since.
         if let previousScreens {
             pendingReclaim = previousScreens
+        }
+        // The windows that could not be read were not put back either; the
+        // ones that were are where they belong and are left alone next time.
+        if let restoring, pendingRestore == nil {
+            pendingRestore = restoring
         }
 
         let delay = Self.retryDelays[attempt]
@@ -850,6 +915,7 @@ final class AppState: ObservableObject {
             "stickToDock": stickToDock,
             "ignoreSmallDockChanges": ignoreSmallDockChanges,
             "fillAcrossDisplays": fillAcrossDisplays,
+            "restoreWindowsOnDisplayChange": restoreWindowsOnDisplayChange,
             "hideMenuBarIcon": hideMenuBarIcon,
             "launchAtLogin": launchAtLogin,
             "installUpdatesAutomatically": updater.automaticallyUpdates,

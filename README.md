@@ -13,7 +13,8 @@
 
 The Dock and windows on macOS are not friends. A window often opens partly under
 the Dock. When an app opens or quits, the Dock changes size. Now the windows next
-to it are under it, or there is a gap between them and the Dock. I got tired of
+to it are under it, or there is a gap between them and the Dock. Plug in a
+monitor, and it is chaos: who knows which window went where. I got tired of
 moving windows back by hand. So I made DockFixer. Free and open source.
 
 ## What it does
@@ -42,12 +43,24 @@ monitor, windows on the display it left stretch or slide into the empty space.
 
 <p align="center"><img src="docs/fill-empty-space.png" width="800" alt="Before: the Dock on the left moved away and left an empty strip next to a window. After: the window reaches the left edge of the screen."></p>
 
-DockFixer also shows how many windows it moved and how much time that saved you.
+### Puts windows back where they were
+
+When you unplug a monitor, macOS moves all windows to the laptop screen and
+makes them smaller. When you plug it back in, some windows go back to the
+monitor, but they stay small. Others stay on the laptop screen. DockFixer
+remembers where each window was for each display. When you plug the monitor
+back in, windows go back to their places and sizes: the ones on the monitor to
+the monitor, the ones on the laptop to the laptop.
+
+### Shows the numbers
+
+DockFixer shows how many windows it moved and how much time that saved you.
+
+### Exceptions
 
 Some windows cannot be moved through the Accessibility API (fixed-size dialogs,
 some Java and Qt apps), and windows on other Spaces are only seen when you
-switch to them. Full-screen and minimized windows are left alone. Anything
-DockFixer tried and could not do is written to the log with the reason.
+switch to them. Full-screen and minimized windows are left alone.
 
 ## Install
 

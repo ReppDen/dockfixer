@@ -68,11 +68,11 @@ public final class DisplayWatcher {
 
     public private(set) var isRunning = false
 
-    /// Called on the first notification of a burst, with the layout windows
-    /// were arranged for until then. It is the last moment their frames are
-    /// still the ones that belong to it: by the time the layout settles,
-    /// macOS has moved them.
-    public var onBurstStart: (([ScreenInfo]) -> Void)?
+    /// Called on the first notification of a burst and when the burst is
+    /// over, whatever came of it. In between, windows are being moved by
+    /// macOS, and where they stand belongs to no layout.
+    public var onLayoutChanging: (() -> Void)?
+    public var onLayoutSettled: (() -> Void)?
 
     public init(log: Log, handler: @escaping Handler) {
         self.log = log
@@ -113,6 +113,9 @@ public final class DisplayWatcher {
         systemObservers = []
         pending?.cancel()
         pending = nil
+        if burstStarted != nil {
+            onLayoutSettled?()
+        }
         burstStarted = nil
         displayHoldGiven = false
         burstSawAChange = false
@@ -190,7 +193,7 @@ public final class DisplayWatcher {
         log.debug("screen parameters changed — restarting the wait for the layout to settle")
         if burstStarted == nil {
             burstStarted = Date()
-            onBurstStart?(lastScreens)
+            onLayoutChanging?()
         }
         pending?.cancel()
         pending = Task { [weak self] in
@@ -262,6 +265,7 @@ public final class DisplayWatcher {
         burstStarted = nil
         displayHoldGiven = false
         burstSawAChange = false
+        onLayoutSettled?()
 
         guard ScreenMap.fingerprint(screens) != previousFingerprint else {
             // Either woken by something that left the layout identical, or —

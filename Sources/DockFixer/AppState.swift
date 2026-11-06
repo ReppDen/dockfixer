@@ -289,8 +289,10 @@ final class AppState: ObservableObject {
     /// windows the user has moved since.
     private var pendingReclaim: [ScreenInfo]?
 
-    /// Where windows stood in each set of displays, read as a change begins.
+    /// Where windows stood in each set of displays, read once they stop moving.
     private var layoutMemory = LayoutMemory()
+    private var layoutRecorder = LayoutMemory.Recorder()
+    private var layoutReadTimer: DispatchWorkItem?
     /// The frames to put back before the next pass: those remembered for the
     /// layout a display change has just arrived at. Consumed by the pass,
     /// and given back with the layout when it has to try again.
@@ -353,17 +355,8 @@ final class AppState: ObservableObject {
             run(trigger: reason)
         }
         watcher?.ignoreSmallDockChanges = ignoreSmallDockChanges
-        watcher?.onBurstStart = { [weak self] layout in
-            guard let self else { return }
-            let frames = LayoutMemory.windowFrames()
-            layoutMemory.remember(frames, for: layout)
-            // After an unplug, windows still on the display that has gone
-            // mean they were read before macOS moved them — the whole
-            // feature rests on that, and this is where it shows.
-            let away = LayoutMemory.onNoDisplay(frames, displays: LayoutMemory.activeDisplayBounds())
-            log.info("remembered \(frames.count) windows for \(ScreenMap.summary(layout))"
-                + (away > 0 ? ", \(away) still on displays that are gone" : ""))
-        }
+        watcher?.onLayoutChanging = { [weak self] in self?.recordLayout(.layoutChanging) }
+        watcher?.onLayoutSettled = { [weak self] in self?.recordLayout(.layoutSettled) }
 
         windowWatcher = WindowWatcher(log: log) { [weak self] window, pid, appName, event in
             // A window is announced the moment it exists, which is before its
@@ -380,6 +373,11 @@ final class AppState: ObservableObject {
                 }
             }
         }
+
+        windowWatcher?.onWindowsChanged = { [weak self] in self?.recordLayout(.windowsChanged) }
+        // Windows that never move between launch and the first display
+        // change are known too.
+        recordLayout(.layoutSettled)
 
         Self.current = self
         StatusItemController.shared.attach(state: self)
@@ -685,6 +683,34 @@ final class AppState: ObservableObject {
             if summary.candidates > 0 {
                 log.info("\(what) — \(summary.headline)")
             }
+        }
+    }
+
+    /// Carries out what `LayoutMemory.Recorder` decides.
+    private func recordLayout(_ event: LayoutMemory.Recorder.Event) {
+        switch layoutRecorder.handle(event) {
+        case .wait:
+            layoutReadTimer?.cancel()
+            let timer = DispatchWorkItem { [weak self] in
+                MainActor.assumeIsolated { self?.recordLayout(.quiet) }
+            }
+            layoutReadTimer = timer
+            DispatchQueue.main.asyncAfter(deadline: .now() + LayoutMemory.Recorder.quiet, execute: timer)
+        case .stopWaiting:
+            layoutReadTimer?.cancel()
+            layoutReadTimer = nil
+        case .read:
+            layoutReadTimer = nil
+            let screens = ScreenMap.current()
+            guard LayoutMemory.displaysMatch(screens, displayBounds: LayoutMemory.activeDisplayBounds()) else {
+                log.debug("windows not remembered — the displays are changing")
+                return
+            }
+            let frames = LayoutMemory.windowFrames()
+            layoutMemory.remember(frames, for: screens)
+            log.debug("remembered \(frames.count) windows for \(ScreenMap.summary(screens))")
+        case .nothing:
+            break
         }
     }
 

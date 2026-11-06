@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// Where every window stood the last time each set of displays was in use,
 /// so that a set coming back gets its windows back where they were.
@@ -6,9 +7,16 @@ import CoreGraphics
 /// Unplugging a display makes macOS herd every window onto the displays that
 /// are left and shrink it to fit; plugging it back in returns some of them,
 /// still at the small size, and leaves the rest. What the windows looked like
-/// before is gone by then, so it is read at the first sign of a change — the
-/// first notification of a burst, before the layout has settled — and kept
-/// under the layout that was in use until that moment.
+/// before has to be known by then, and reading it when the change is first
+/// announced is too late: macOS starts moving windows before the first
+/// notification reaches the app, and a reading taken 2ms after it held
+/// windows already pushed halfway onto the laptop. Putting those back took
+/// windows off a monitor macOS had just filled correctly.
+///
+/// So windows are read while nothing is changing — a second after the last
+/// window moved, resized, opened or was minimised — and a change of layout
+/// throws away a reading still waiting, because the moves that started it
+/// may be macOS's own. `Recorder` decides when.
 ///
 /// Windows are told apart by the window server's number, which a window keeps
 /// for as long as it is open. A window closed and opened again is a new window
@@ -57,12 +65,65 @@ public struct LayoutMemory: Sendable {
         return targets
     }
 
-    /// How many of `frames` touch none of `displays`. Read at the start of a
-    /// change, it says whether the reading came in time: after an unplug,
-    /// windows still on the display that has gone mean macOS had not moved
-    /// them yet.
-    public static func onNoDisplay(_ frames: [CGWindowID: CGRect], displays: [CGRect]) -> Int {
-        frames.values.filter { frame in !displays.contains { $0.intersects(frame) } }.count
+    /// Whether the window server's displays are the ones `screens` describe.
+    /// `NSScreen` catches up with a change only when the main thread gets to
+    /// the notification, while window bounds are already in the new
+    /// arrangement; a reading taken in between would be filed under the
+    /// layout that has just gone.
+    /// Compared as sets of frames, not counted: mirrored displays are two
+    /// active displays with one frame and one `NSScreen`.
+    public static func displaysMatch(_ screens: [ScreenInfo], displayBounds: [CGRect]) -> Bool {
+        screens.allSatisfy { screen in displayBounds.contains { $0 == screen.axFrame } }
+            && displayBounds.allSatisfy { bounds in screens.contains { $0.axFrame == bounds } }
+    }
+
+    /// When to read the windows. Events in, one action out; the app keeps
+    /// the timer and does the reading.
+    public struct Recorder: Sendable {
+        /// How long windows have to stay still before they are read. A drag
+        /// announces a move some sixty times a second; a reading costs about
+        /// 2ms, so one per drag rather than one per move.
+        public static let quiet: TimeInterval = 1
+
+        public enum Event: Equatable, Sendable {
+            /// A window moved, resized, opened, or was minimised or restored.
+            case windowsChanged
+            /// The first notification of a Dock or display change.
+            case layoutChanging
+            /// The change is over, whether or not anything came of it.
+            case layoutSettled
+            /// `quiet` has passed since the timer was last started.
+            case quiet
+        }
+
+        public enum Action: Equatable, Sendable {
+            /// Start the timer, or start it again if it is running.
+            case wait
+            case stopWaiting
+            case read
+            case nothing
+        }
+
+        private var layoutChanging = false
+
+        public init() {}
+
+        public mutating func handle(_ event: Event) -> Action {
+            switch event {
+            case .windowsChanged:
+                // While the layout changes, moves are macOS's; the end of the
+                // change starts the wait instead.
+                return layoutChanging ? .nothing : .wait
+            case .layoutChanging:
+                layoutChanging = true
+                return .stopWaiting
+            case .layoutSettled:
+                layoutChanging = false
+                return .wait
+            case .quiet:
+                return layoutChanging ? .nothing : .read
+            }
+        }
     }
 
     /// Every ordinary window the window server knows of, on any Space, by its
@@ -89,9 +150,7 @@ public struct LayoutMemory: Sendable {
     }
 
     /// The displays as the window server has them this moment, in the same
-    /// space as window bounds. `NSScreen` catches up only when the main
-    /// thread gets to the notification, which is too late to tell whether
-    /// windows were still on a display that has just gone.
+    /// space as window bounds.
     public static func activeDisplayBounds() -> [CGRect] {
         var count: UInt32 = 0
         guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return [] }

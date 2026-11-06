@@ -29,6 +29,10 @@ import ApplicationServices
 /// to change, nothing set off a pass. So the layout is remembered when the
 /// window is minimised, and the window is handed over with it when it comes
 /// back.
+///
+/// It also says when any window moves or changes size, without handing the
+/// window over: those are the user's moves, and the only interest in them is
+/// where windows stand, for `LayoutMemory`.
 @MainActor
 public final class WindowWatcher {
 
@@ -63,6 +67,10 @@ public final class WindowWatcher {
     private var workspaceObservers: [NSObjectProtocol] = []
 
     public private(set) var isRunning = false
+
+    /// Called whenever a window opens, moves, changes size, or is minimised
+    /// or restored. Often: a drag calls it with every step.
+    public var onWindowsChanged: (() -> Void)?
 
     public init(log: Log, handler: @escaping Handler) {
         self.log = log
@@ -166,8 +174,9 @@ public final class WindowWatcher {
         }
         // Once creation is being watched the application answers, so these
         // are expected to succeed; one that does not only costs the restored
-        // case, and is said so.
-        for notification in [kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification] {
+        // case or the remembered layout, and is said so.
+        for notification in [kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
+                             kAXWindowMovedNotification, kAXWindowResizedNotification] {
             let added = AXObserverAddNotification(observer, element, notification as CFString, refcon)
             if added != .success {
                 log.info("\(name): not watching for \(notification) — \(AX.describe(added))")
@@ -234,6 +243,12 @@ public final class WindowWatcher {
     /// Quick Note, for one, is a fresh window every time it opens rather than a
     /// hidden one brought back, so creation is what matters for new windows.
     fileprivate func received(window: AXUIElement, notification: String) {
+        onWindowsChanged?()
+        // Nothing else to do for these, and nothing worth reading the window
+        // for: they come by the dozen during a drag.
+        if notification == kAXWindowMovedNotification || notification == kAXWindowResizedNotification {
+            return
+        }
         var pid: pid_t = 0
         AXUIElementGetPid(window, &pid)
         let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "pid \(pid)"

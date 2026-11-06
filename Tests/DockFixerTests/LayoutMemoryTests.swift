@@ -67,14 +67,31 @@ func layoutMemoryTargets(_ t: TestRun) {
     t.expect(targets[3] == nil, "a window not remembered is left alone")
 }
 
-/// Whether the reading came before macOS moved anything.
-func layoutMemoryOnNoDisplay(_ t: TestRun) {
-    let frames: [CGWindowID: CGRect] = [
-        1: CGRect(x: 100, y: -1200, width: 1800, height: 1100),
-        2: CGRect(x: 60, y: 40, width: 700, height: 500),
-    ]
-    t.expect(LayoutMemory.onNoDisplay(frames, displays: [laptopFrame]) == 1,
-             "a window on the monitor that has gone counts")
-    t.expect(LayoutMemory.onNoDisplay(frames, displays: [laptopFrame, monitor().axFrame]) == 0,
-             "with both displays there, none does")
+/// Whether the window server already has another set of displays.
+func layoutMemoryDisplaysMatch(_ t: TestRun) {
+    let docked = [laptop(), monitor()]
+    t.expect(LayoutMemory.displaysMatch(docked, displayBounds: [monitor().axFrame, laptopFrame]),
+             "the same displays in another order match")
+    t.expect(!LayoutMemory.displaysMatch(docked, displayBounds: [laptopFrame]),
+             "a monitor the window server has already let go does not")
+    t.expect(!LayoutMemory.displaysMatch([laptop()], displayBounds: [laptopFrame, monitor().axFrame]),
+             "a monitor NSScreen has not caught up with does not")
+    t.expect(LayoutMemory.displaysMatch([laptop()], displayBounds: [laptopFrame, laptopFrame]),
+             "a mirrored display is the one it mirrors")
+}
+
+/// When the windows are read.
+func layoutMemoryRecorder(_ t: TestRun) {
+    var recorder = LayoutMemory.Recorder()
+    t.expect(recorder.handle(.windowsChanged) == .wait, "a window moving starts the wait")
+    t.expect(recorder.handle(.windowsChanged) == .wait, "another move starts it again")
+    t.expect(recorder.handle(.quiet) == .read, "windows still for long enough are read")
+
+    // An unplug: macOS moves windows just before the first notification.
+    t.expect(recorder.handle(.windowsChanged) == .wait, "macOS's first moves look like the user's")
+    t.expect(recorder.handle(.layoutChanging) == .stopWaiting, "the change throws that wait away")
+    t.expect(recorder.handle(.windowsChanged) == .nothing, "moves during the change start nothing")
+    t.expect(recorder.handle(.quiet) == .nothing, "a wait that fires during the change reads nothing")
+    t.expect(recorder.handle(.layoutSettled) == .wait, "the end of the change starts the wait")
+    t.expect(recorder.handle(.quiet) == .read, "and the new layout is read once still")
 }

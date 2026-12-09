@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/ReppDen/dockfixer/releases/latest"><img src="https://img.shields.io/github/v/release/ReppDen/dockfixer?sort=semver" alt="Latest release"></a>
   <a href="https://github.com/ReppDen/dockfixer/actions/workflows/ci.yml"><img src="https://github.com/ReppDen/dockfixer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/macOS-15%2B-lightgrey" alt="macOS 15+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
@@ -64,7 +64,7 @@ switch to them. Full-screen and minimized windows are left alone.
 
 ## Install
 
-Requires macOS 14 Sonoma or later, Apple silicon or Intel.
+Requires macOS 15 Sequoia or later, Apple silicon or Intel.
 
 ### With Homebrew (recommended)
 

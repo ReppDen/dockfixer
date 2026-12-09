@@ -8,7 +8,7 @@ import PackageDescription
 // `make test`.
 let package = Package(
     name: "DockFixer",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("15.0")],
     dependencies: [
         // Updates. Pinned exactly: the framework is copied into the bundle by
         // the Makefile, and a new Sparkle is something to read the changelog of

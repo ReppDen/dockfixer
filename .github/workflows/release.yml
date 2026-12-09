@@ -159,7 +159,7 @@ jobs:
             build/appcast.xml
           generate_release_notes: true
           body: |
-            Requires macOS 14 Sonoma or later, Apple silicon or Intel.
+            Requires macOS 15 Sequoia or later, Apple silicon or Intel.
 
             **With Homebrew (recommended)**
 

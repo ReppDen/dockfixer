@@ -78,6 +78,15 @@ h3 { font-size: 20px; margin: 32px 0 8px; }
   color: var(--accent-text);
 }
 
+/* Buy Me a Coffee's own yellow, as on the button in the app; the same in both themes. */
+.button.coffee {
+  background: #ffdd00;
+  border-color: #ffdd00;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.button.coffee:hover { background: #f0d000; }
+
 .small { font-size: 15px; color: var(--muted); }
 
 img.picture {

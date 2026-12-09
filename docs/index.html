@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DockFixer – keep Mac windows out from under the Dock</title>
+  <meta name="description" content="DockFixer is a free, open-source menu-bar app for macOS. It moves windows out from under the Dock, keeps them next to the Dock when it changes size, and puts them back when you plug in a monitor.">
+  <link rel="canonical" href="https://reppden.github.io/dockfixer/">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DockFixer – keep Mac windows out from under the Dock">
+  <meta property="og:description" content="A free, open-source macOS menu-bar app that keeps your windows out from under the Dock.">
+  <meta property="og:url" content="https://reppden.github.io/dockfixer/">
+  <meta property="og:image" content="https://reppden.github.io/dockfixer/hero.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "DockFixer",
+    "description": "A free, open-source macOS menu-bar app that keeps your windows out from under the Dock.",
+    "operatingSystem": "macOS 14 or later",
+    "applicationCategory": "UtilitiesApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "downloadUrl": "https://github.com/ReppDen/dockfixer/releases/latest/download/DockFixer.zip",
+    "url": "https://reppden.github.io/dockfixer/",
+    "sameAs": "https://github.com/ReppDen/dockfixer",
+    "image": "https://reppden.github.io/dockfixer/icon.png",
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
+</head>
+<body>
+<main>
+
+  <header class="top">
+    <img class="icon" src="icon.png" width="128" height="128" alt="DockFixer icon">
+    <h1>DockFixer</h1>
+    <p class="tagline">Keeps your Mac windows out from under the Dock.</p>
+    <div class="actions">
+      <a class="button primary" href="#install">Install – free</a>
+      <a class="button" href="https://github.com/ReppDen/dockfixer">View on GitHub</a>
+    </div>
+    <p class="small">For macOS 14 Sonoma or later. Open source, MIT license.</p>
+  </header>
+
+  <img class="picture" src="hero.png" width="2400" height="900" alt="Before: the Dock at the bottom covers the lower part of a window. After: the window ends just above the Dock.">
+
+  <p>The Dock and windows on macOS are not friends. A window often opens partly under
+  the Dock. When an app opens or quits, the Dock changes size. Now the windows next
+  to it are under it, or there is a gap between them and the Dock. Plug in a
+  monitor, and it is chaos: who knows which window went where. I got tired of
+  moving windows back by hand. So I made DockFixer. Free and open source.</p>
+
+  <h2>What it does</h2>
+
+  <p>DockFixer lives in the menu bar and works with the Dock on the left, at the
+  bottom or on the right.</p>
+
+  <h3>Moves windows out from under the Dock</h3>
+  <p>A window can end up under the Dock when it opens, when you move it to another
+  screen or when you unplug a display. DockFixer moves it out, so you can use all
+  of it.</p>
+  <img class="picture" src="move-from-under-dock.png" width="2400" height="900" loading="lazy" alt="Before: the Dock on the left covers the side of a window. After: the same window just to the right of the Dock.">
+
+  <h3>Sticks windows to the Dock</h3>
+  <p>The Dock gets bigger or smaller when apps open and close. A window that was
+  next to the Dock moves with it, like a magnet.</p>
+  <img class="picture" src="stick-to-dock.png" width="2400" height="900" loading="lazy" alt="Before: the Dock on the left got smaller and left a gap next to a window. After: the window stretched and is next to the Dock again.">
+
+  <h3>Fills the space the Dock leaves</h3>
+  <p>When the Dock moves to another display, for example because you plugged in a
+  monitor, windows on the display it left stretch or slide into the empty space.</p>
+  <img class="picture" src="fill-empty-space.png" width="2400" height="900" loading="lazy" alt="Before: the Dock on the left moved away and left an empty strip next to a window. After: the window reaches the left edge of the screen.">
+
+  <h3>Puts windows back where they were</h3>
+  <p>When you unplug a monitor, macOS moves all windows to the laptop screen and
+  makes them smaller. When you plug it back in, some windows go back to the
+  monitor, but they stay small. Others stay on the laptop screen. DockFixer
+  remembers where each window was for each display. When you plug the monitor
+  back in, windows go back to their places and sizes.</p>
+
+  <h3>What it leaves alone</h3>
+  <p>Full-screen and minimized windows are left alone. Some windows cannot be
+  moved at all (fixed-size dialogs, some Java and Qt apps). DockFixer sees
+  windows on other Spaces only when you switch to them.</p>
+
+  <h2 id="install">Install</h2>
+
+  <p>Requires macOS 14 Sonoma or later, Apple silicon or Intel.</p>
+
+  <h3>With Homebrew (recommended)</h3>
+  <pre><code>brew install reppden/tap/dockfixer</code></pre>
+
+  <details>
+    <summary>Don't have Homebrew?</summary>
+    <p>Install it from <a href="https://brew.sh">brew.sh</a> by pasting this into Terminal:</p>
+    <pre><code>/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"</code></pre>
+  </details>
+
+  <h3>Or download it yourself</h3>
+  <ol>
+    <li>Download <a href="https://github.com/ReppDen/dockfixer/releases/latest/download/DockFixer.zip">DockFixer.zip</a>.</li>
+    <li>Unzip it.</li>
+    <li>Move <code>DockFixer.app</code> to Applications.</li>
+  </ol>
+
+  <p>The first time you open DockFixer, macOS will not open it and says it cannot
+  check the app. This is normal for a free app that is not in the App Store:
+  Apple checks only apps from paid developer accounts. Allow it once:</p>
+  <ol>
+    <li>Close the message.</li>
+    <li>Open <strong>System Settings → Privacy &amp; Security</strong>.</li>
+    <li>Scroll down and click <strong>Open Anyway</strong> next to the line about DockFixer.</li>
+    <li>Confirm.</li>
+  </ol>
+
+  <h3>Allow Accessibility access</h3>
+  <p>Moving another app's windows is only possible through Accessibility access.
+  On first launch DockFixer shows a button that opens <strong>System Settings →
+  Privacy &amp; Security → Accessibility</strong>. Turn on the switch next to DockFixer.</p>
+
+  <p>After that, DockFixer updates itself.</p>
+
+  <h2>Privacy</h2>
+  <p>DockFixer collects no personal data. It sends only anonymous usage
+  statistics, and you can turn them off in the settings.
+  <a href="privacy.html">Read the privacy policy</a>.</p>
+
+  <h2>Bugs and questions</h2>
+  <p>Use <strong>Report a Bug</strong> in the app. It sends nothing until you press
+  Send. Or <a href="https://github.com/ReppDen/dockfixer/issues/new/choose">open an issue</a>
+  on GitHub. Questions go to
+  <a href="https://github.com/ReppDen/dockfixer/discussions">Discussions</a>.</p>
+
+  <h2>Uninstall</h2>
+  <p>Installed with Homebrew:</p>
+  <pre><code>brew uninstall --zap dockfixer</code></pre>
+  <p>Downloaded yourself: quit DockFixer and delete it from Applications.</p>
+
+  <h2>Support the project</h2>
+  <p>DockFixer is free. If it saves you time, you can
+  <a href="https://buymeacoffee.com/reppden">buy me a coffee</a>.</p>
+
+</main>
+
+<footer>
+  <nav>
+    <a href="https://github.com/ReppDen/dockfixer">Source code on GitHub</a>
+    <a href="https://github.com/ReppDen/dockfixer/releases">Releases</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+  </nav>
+  <p>DockFixer is open source under the MIT license.</p>
+</footer>
+</body>
+</html>

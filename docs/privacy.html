@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy – DockFixer</title>
+  <meta name="description" content="What the DockFixer app for macOS sends, and how to turn it off.">
+  <link rel="canonical" href="https://reppden.github.io/dockfixer/privacy.html">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+  <p><a href="./">← DockFixer</a></p>
+  <h1>Privacy Policy</h1>
+  <p class="small">Last updated: December 10, 2026</p>
+
+  <p>DockFixer collects no personal data on its own. It does not look at what
+  is inside your windows, and it sends nothing about your files or what you
+  type in other apps. The only personal data it can send is what you write yourself in a
+  bug report.</p>
+
+  <p>Three things can leave your Mac. Each is described below.</p>
+
+  <h2>Anonymous usage statistics</h2>
+
+  <p>Once a day DockFixer sends how many windows it moved that day. With it
+  goes a random ID made on your Mac, so that days from the same Mac can be
+  counted together. Nothing else is derived from this ID.</p>
+
+  <p>Two more events go out under the same setting, when they happen:</p>
+  <ul>
+    <li>A "DockFixer saved you N hours" notification was shown or clicked.</li>
+    <li>The Buy Me a Coffee button was clicked, and which words it showed.</li>
+  </ul>
+  <p>Each event also carries the app version.</p>
+
+  <details>
+    <summary>An example of the daily event</summary>
+<pre><code>{
+  "event": "day",
+  "distinct_id": "a random ID made on this Mac",
+  "uuid": "the ID of this event",
+  "timestamp": "2026-10-13T00:00:00Z",
+  "properties": {
+    "version": "1.0.2",
+    "day": "2026-10-13",
+    "pushedOut": 11,
+    "stuck": 40,
+    "acrossDisplays": 3
+  }
+}</code></pre>
+    <p>The three numbers are how many windows each of the three switches moved that day.</p>
+  </details>
+
+  <p>The statistics go to PostHog, on its servers in the EU. They are public:
+  <a href="https://eu.posthog.com/shared/O63pcUH2gzDFECtm1r3HAublIhL13w">see the dashboard</a>.</p>
+
+  <p><strong>To turn them off,</strong> click the <strong>Statistics</strong> line
+  in the DockFixer settings. Then none of these events are sent.</p>
+
+  <h2>Bug reports</h2>
+
+  <p>A bug report is sent only when you write one with <strong>Report a Bug</strong>
+  and press Send. It contains:</p>
+  <ul>
+    <li>what you wrote, and your email address if you gave one;</li>
+    <li>the DockFixer and macOS versions;</li>
+    <li>which switches are on in the settings, and your displays;</li>
+    <li>if <strong>Attach the log</strong> is ticked, the last day of DockFixer's log.
+    The log names apps and shows the first 30 characters of window titles.</li>
+  </ul>
+  <p>Before sending, <strong>See What's Sent</strong> shows the exact text. A bug
+  report does not carry the statistics ID. Only the developer reads the reports.
+  It goes to the same PostHog project as the statistics.</p>
+
+  <h2>Updates</h2>
+
+  <p>DockFixer checks GitHub for new versions and downloads them from there.</p>
+
+  <h2>Questions</h2>
+
+  <p>Ask in <a href="https://github.com/ReppDen/dockfixer/discussions">GitHub Discussions</a>
+  or <a href="https://github.com/ReppDen/dockfixer/issues/new/choose">open an issue</a>.</p>
+
+</main>
+
+<footer>
+  <nav>
+    <a href="./">DockFixer</a>
+    <a href="https://github.com/ReppDen/dockfixer">Source code on GitHub</a>
+    <a href="terms.html">Terms</a>
+  </nav>
+</footer>
+</body>
+</html>

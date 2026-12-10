@@ -17,7 +17,7 @@ to it are under it, or there is a gap between them and the Dock. Plug in a
 monitor, and it is chaos: who knows which window went where. I got tired of
 moving windows back by hand. So I made DockFixer. Free and open source.
 
-## What it does
+## Stop the Dock from covering your windows
 
 DockFixer works with the Dock on the left, at the bottom or on the right.
 
@@ -62,7 +62,7 @@ Some windows cannot be moved through the Accessibility API (fixed-size dialogs,
 some Java and Qt apps), and windows on other Spaces are only seen when you
 switch to them. Full-screen and minimized windows are left alone.
 
-## Install
+## Install DockFixer
 
 Requires macOS 15 Sequoia or later, Apple silicon or Intel.
 

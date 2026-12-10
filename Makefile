@@ -58,7 +58,7 @@ DEV_IDENTITY := DockFixer Dev
 
 SPARKLE := $(APP)/Contents/Frameworks/Sparkle.framework
 
-.PHONY: all app icon readme-icon readme-hero run test install uninstall dev dev-cert reset-tcc zip clean help
+.PHONY: all app icon readme-icon readme-hero run test install uninstall dev dev-cert reset-tcc zip indexnow clean help
 
 all: app
 
@@ -177,6 +177,10 @@ zip: app
 	rm -f "$(ZIP)"
 	ditto -c -k --sequesterRsrc --keepParent "$(APP)" "$(ZIP)"
 	@shasum -a 256 "$(ZIP)"
+
+## indexnow: tell Bing the site changed (after GitHub Pages has deployed it)
+indexnow:
+	Scripts/indexnow.sh
 
 ## clean: remove build products
 clean:

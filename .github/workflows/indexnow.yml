@@ -1,0 +1,23 @@
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**']
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for GitHub Pages to serve the new index.html
+        run: |
+          want=$(sha256sum docs/index.html | cut -d' ' -f1)
+          for i in $(seq 1 40); do
+            got=$(curl -fsSL "https://reppden.github.io/dockfixer/?nocache=$RANDOM" | sha256sum | cut -d' ' -f1)
+            [ "$got" = "$want" ] && exit 0
+            sleep 15
+          done
+          echo "Pages still serves the old index.html after 10 minutes; pinging anyway."
+      - run: Scripts/indexnow.sh

@@ -1,0 +1,17 @@
+# DockFixer
+
+> DockFixer is a free, open-source (MIT) menu-bar app for macOS 15 Sequoia or later. It keeps windows out from under the Dock.
+
+- It moves a window out from under the Dock when the window opens there, moves to another screen, or a display is unplugged.
+- It keeps windows next to the Dock as the Dock grows and shrinks when apps open and quit.
+- When the Dock moves to another display, windows on the display it left fill the empty space.
+- It remembers where each window was for each display and puts windows back when a monitor is plugged in again.
+- It works with the Dock on the left, at the bottom or on the right.
+- Install: `brew install reppden/tap/dockfixer`, or download DockFixer.zip from the latest GitHub release.
+
+## Links
+
+- [Website](https://reppden.github.io/dockfixer/)
+- [Source code and README](https://github.com/ReppDen/dockfixer)
+- [Latest release](https://github.com/ReppDen/dockfixer/releases/latest)
+- [Privacy policy](https://reppden.github.io/dockfixer/privacy.html)

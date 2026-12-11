@@ -155,6 +155,30 @@ brew uninstall --zap dockfixer
 
 Downloaded yourself: quit DockFixer and delete it from Applications.
 
+## FAQ
+
+### Why do windows go under the Dock on a Mac?
+
+macOS does not keep windows clear of the Dock. A window can open partly under
+it. And the Dock changes size when apps open or quit, so a window right next to
+it ends up under it.
+
+### How do I keep windows from going under the Dock?
+
+Install DockFixer. It moves windows out from under the Dock and keeps them next
+to it as the Dock grows and shrinks. It works with the Dock on the left, at the
+bottom or on the right.
+
+### Why are my windows in the wrong place after I reconnect a monitor?
+
+When you unplug a monitor, macOS moves its windows to the laptop screen and
+makes them smaller. When you plug it back in, they do not all go back. DockFixer
+remembers where each window was for each display and puts it back.
+
+### Is DockFixer free?
+
+Yes. It is free and open source under the MIT license.
+
 ## Building from source
 
 ```sh
